@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Camera Test</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #f5f5f7;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            padding: 16px;
+            gap: 16px;
+        }
+
+        .preview-box {
+            flex: 1;
+            border: 1.5px dashed #d0d0d0;
+            border-radius: 18px;
+            background: #fafafa;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            padding: 12px;
+        }
+
+        .placeholder {
+            color: #9aa0a6;
+            font-size: 14px;
+        }
+
+        #preview {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 12px;
+        }
+
+        .bottom {
+            padding-bottom: calc(16px + env(safe-area-inset-bottom));
+        }
+
+        .btn {
+            width: 100%;
+            padding: 16px;
+            font-size: 16px;
+            font-weight: 500;
+            border-radius: 14px;
+            background: #111;
+            color: #fff;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+            opacity: 0.85;
+        }
+
+        .icon {
+            width: 20px;
+            height: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="preview-box">
+        <span id="placeholder" class="placeholder"></span>
+        <img id="preview"/>
+    </div>
+
+    <div class="bottom">
+        <button class="btn" onclick="handleOpenCamera()">
+            <svg class="icon" viewBox="0 0 24 24" fill="none">
+                <path d="M9 4L7.5 6H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-2.5L15 4H9z"
+                      stroke="white" stroke-width="1.5"/>
+                <circle cx="12" cy="13" r="3.5" stroke="white" stroke-width="1.5"/>
+            </svg>
+            Chụp ảnh
+        </button>
+    </div>
+
+</div>
+
+<script>
+
+    window.APP_STATE = {
+        image: ""
+    };
+
+    function render() {
+        const img = document.getElementById("preview");
+        const placeholder = document.getElementById("placeholder");
+
+        if (APP_STATE.image) {
+            img.src = APP_STATE.image;
+            img.style.display = "block";
+            placeholder.style.display = "none";
+        } else {
+            img.style.display = "none";
+            placeholder.style.display = "block";
+            placeholder.innerText = "Chưa có ảnh";
+        }
+    }
+
+    function handleOpenCamera() {
+        if (window.JSBridge && JSBridge.openCamera) {
+            JSBridge.openCamera();
+            return;
+        }
+
+        if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.openCamera) {
+            window.webkit.messageHandlers.openCamera.postMessage("openCamera");
+            return;
+        }
+
+        alert("Camera not supported");
+    }
+
+    window.onImageCaptured = function(base64) {
+        APP_STATE.image = base64;
+        render();
+
+        if (window.webkit && window.webkit.messageHandlers.imageCaptured) {
+            window.webkit.messageHandlers.imageCaptured.postMessage(APP_STATE);
+        }
+    }
+
+    function getAppState() {
+        return APP_STATE;
+    }
+
+    function restoreState(state) {
+        if (!state) return;
+
+        window.APP_STATE = state;
+        render();
+    }
+
+    render();
+
+</script>
+
+</body>
+</html>
